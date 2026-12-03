@@ -1,7 +1,7 @@
 {
   "database": "dolt",
   "backend": "dolt",
-  "dolt_mode": "server",
-  "dolt_database": "dolt",
-  "project_id": "b9ce73d4-1105-4278-b380-bdb25ed60978"
+  "dolt_mode": "embedded",
+  "dolt_database": "metatecks",
+  "project_id": "d8354a80-1024-49b1-a153-97a60351c3dd"
 }
