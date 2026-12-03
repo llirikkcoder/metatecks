@@ -1,4 +1,4 @@
-from django.http import HttpResponseRedirect
+from django.http import HttpResponseRedirect, HttpResponsePermanentRedirect
 from django.shortcuts import get_object_or_404
 from django.views.generic import View, DetailView
 
@@ -27,11 +27,16 @@ class ProductView(DetailView):
         return get_object_or_404(
             Product,
             pk=self.kwargs['product_id'],
-            slug=self.kwargs['product'],
-            sub_category__slug=self.kwargs['sub_category'],
-            category__slug=self.kwargs['category'],
             is_shown=True,
         )
+
+    def get(self, request, *args, **kwargs):
+        self.object = self.get_object()
+        url = self.object.get_absolute_url()
+        if request.path != url:
+            query = request.META.get('QUERY_STRING', '')
+            return HttpResponsePermanentRedirect(url + ('?' + query if query else ''))
+        return self.render_to_response(self.get_context_data(object=self.object))
 
     def _get_attr_value(self, attrs_all, attr_name):
         value = None

@@ -2,6 +2,7 @@ from apps.third_party.cml.models import (
     ImportedGroup, ImportedProperty, ImportedPropertyVariant,
     ImportedBrand, ImportedProduct, ImportedWarehouse, ImportedStockBalance,
 )
+from .brands import get_imported_brand
 
 
 class GroupPipeline(object):
@@ -104,11 +105,7 @@ class ProductPipeline(object):
         )
 
         brand_name = ImportedProduct.get_brand_name(item.name)
-        # brand, _ = ImportedBrand.objects.get_or_create(
-        #     name=brand_name,
-        #     defaults={'name_clean': brand_name, 'do_not_sync': True},
-        # )
-        brand = ImportedBrand.objects.filter(name__iexact=brand_name).first()
+        brand = get_imported_brand(brand_name)
 
         _group_ids = item.group_ids
         _additional_fields = {}

@@ -267,6 +267,14 @@ class Product(DatesBaseModel, MetatagModel):
     model = models.ForeignKey(ProductModel, models.PROTECT, verbose_name='Модель', related_name='products')
     brand_name = models.CharField('Название бренда (автомат.)', max_length=127, default='')
     brand = models.ForeignKey(Brand, models.PROTECT, verbose_name='Бренд', null=True, blank=True, related_name='products')
+    keep_brand = models.BooleanField(
+        'Бренд задан вручную', default=False,
+        help_text='Не заменять выбранный бренд при обмене с 1С. Снимите флажок, чтобы вернуть бренд из 1С при следующем обмене.',
+    )
+    keep_sub_category = models.BooleanField(
+        'Подкатегория задана вручную', default=False,
+        help_text='Размещать товар в выбранной подкатегории сайта, сохраняя модель, цену и остатки из 1С.',
+    )
     photo = ThumbnailerImageField('Фото', null=True, blank=True, upload_to='products/photos/')
 
     # фото- и 3d-галереи
@@ -301,11 +309,18 @@ class Product(DatesBaseModel, MetatagModel):
         verbose_name_plural = '4) Товары'
 
     def save(self, *args, **kwargs):
-        self.sub_category = self.model.sub_category
+        if not self.keep_sub_category:
+            self.sub_category = self.model.sub_category
         self.category = self.sub_category.category
+        if self.keep_brand and self.brand_id:
+            self.brand_name = self.brand.name
         self.is_in_stock = bool(self.number_in_stock)
         for k, v in self.number_in_stock_dict.items():
             self.is_in_stock_dict[k] = bool(v)
+        if kwargs.get('update_fields') is not None:
+            kwargs['update_fields'] = set(kwargs['update_fields']) | {
+                'sub_category', 'category', 'brand_name', 'is_in_stock', 'is_in_stock_dict',
+            }
         return super().save(*args, **kwargs)
 
     def __str__(self):

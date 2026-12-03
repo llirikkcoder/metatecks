@@ -297,7 +297,8 @@ class ProductAdmin(
     fieldsets = (
         ('Товар', {
             'classes': ('suit-tab', 'suit-tab-default',),
-            'fields': ('id', 'name', 'slug', 'category', 'sub_category', 'model', 'brand', 'brand_name', 'photo',),
+            'fields': ('id', 'name', 'slug', 'category', 'sub_category', 'keep_sub_category',
+                       'model', 'brand', 'keep_brand', 'brand_name', 'photo',),
         }),
         ('Фото- и 3D-галереи', {
             'classes': ('suit-tab', 'suit-tab-galleries',),
@@ -319,12 +320,19 @@ class ProductAdmin(
     inlines = [ProductStockBalanceInline]
     prepopulated_fields = {'slug': ('name',)}
     readonly_fields = (
-        'id', 'brand_name', 'created_at', 'updated_at',
+        'id', 'category', 'brand_name', 'created_at', 'updated_at',
         'is_synced_with_1c', 'bar_code', 'vendor_code',
         'show_instruction',
     )
     search_fields = ('name', 'slug',)
     select_related = ('category', 'sub_category', 'model', 'brand',)
+
+    def get_readonly_fields(self, request, obj=None):
+        fields = super().get_readonly_fields(request, obj)
+        # Модель хранит цену и характеристики 1С; для переноса меняют подкатегорию.
+        if obj and obj.is_synced_with_1c:
+            return (*fields, 'model')
+        return fields
 
 
 @admin.register(ProductPhoto)

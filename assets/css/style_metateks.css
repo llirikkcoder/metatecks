@@ -2373,7 +2373,7 @@ video {
   background-size: contain;
   background-repeat: no-repeat;
   background-position: center center;
-  background-image: url('/images/ico/ico-close__w.svg');
+  background-image: url('/static/images/ico/ico-close__w.svg');
   background-size: 40%;
   background-color: #EF7D00;
   height: calc(40px + 5 * ((100vw - 320px) / (1512 - 320)));
@@ -5008,7 +5008,9 @@ a.card-product__link {
   border-bottom: 0.25em solid #EF7D00;
 }
 .managers-home__photo-photo img {
-  height: 100%;
+  width: auto;
+  height: auto;
+  max-width: 100%;
   max-height: 400px;
 }
 .managers-home__photo-title {

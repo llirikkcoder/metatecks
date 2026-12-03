@@ -11,6 +11,7 @@ from .models import (
     ImportedGroup, ImportedProperty, ImportedBrand,
     ImportedProduct, ImportedWarehouse, ImportedStockBalance,
 )
+from .brands import get_imported_brand
 
 
 l = logging.getLogger('cml.sync')
@@ -51,6 +52,7 @@ def sync_products():
     PROPERTIES = {p.id: p for p in props_qs}
     brands_qs = ImportedBrand.objects.filter(brand_obj__isnull=False)
     BRANDS = {b.id: b for b in brands_qs}
+    incoming_brands = {}
 
     qs = ImportedProduct.for_sync()
     count = qs.count()
@@ -138,9 +140,22 @@ def sync_products():
         brand_name = p.brand_name
         brand_id = None
         brand = BRANDS.get(p.brand_id)
+        if not p.brand_id:
+            if p.brand_name not in incoming_brands:
+                incoming_brands[p.brand_name] = get_imported_brand(p.brand_name)
+            incoming = incoming_brands[p.brand_name]
+            if incoming:
+                p.brand = incoming
+                p.save(update_fields=['brand'])
+                if incoming.brand_obj_id:
+                    brand = incoming
         if brand:
             brand_name = brand.name_clean
             brand_id = brand.brand_obj_id
+        # Сопоставление конкретной позиции в разделе обмена приоритетнее общего.
+        if p.brand_obj_id:
+            brand_id = p.brand_obj_id
+            brand_name = p.brand_obj.name
 
         # - собираем dict
         product_kw = {
@@ -161,8 +176,14 @@ def sync_products():
             p.save()
         if _created is False:
             del product_kw['slug']
+            if product.keep_brand:
+                product_kw.pop('brand_id')
+                product_kw.pop('brand_name')
             for k, v in product_kw.items():
                 setattr(product, k, v)
+            # Идентичность и данные 1С связаны с исходной моделью; размещение
+            # на сайте задаётся отдельно и не требует подменять модель.
+            product.model = model
             product.save()
 
         if i == 0:

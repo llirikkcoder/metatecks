@@ -70,3 +70,13 @@ class ProductForm(forms.ModelForm):
         self.fields['gallery'].required = False
         self.fields['gallery'].max_number_of_images = 5
         self.fields['gallery_3d'].required = False
+
+    def clean(self):
+        cleaned = super().clean()
+        # При обычной правке существующих полей сразу сохраняем ручной выбор.
+        # Явное снятие уже установленного флажка возвращает управление 1С.
+        if self.instance.pk:
+            for field, flag in (('brand', 'keep_brand'), ('sub_category', 'keep_sub_category')):
+                if field in self.changed_data and flag not in self.changed_data:
+                    cleaned[flag] = True
+        return cleaned

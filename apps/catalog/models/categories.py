@@ -283,7 +283,12 @@ class SubCategory(SearchResultModelMixin, DatesBaseModel, MetatagModel):
 
     @property
     def shown_models(self):
-        return self.models.filter(is_shown=True)
+        from .products import ProductModel
+        # В подкатегории могут быть товары, перенесённые из другой модели 1С.
+        moved_models = self.products.filter(is_shown=True, keep_sub_category=True).values('model_id')
+        return ProductModel.objects.filter(is_shown=True).filter(
+            models.Q(sub_category=self) | models.Q(pk__in=moved_models)
+        )
 
     @property
     def shown_products(self):
