@@ -282,3 +282,26 @@ class CmlAssignmentsTest(TestCase):
         self.assertIn(self.product, response.context_data['products'])
         options = response.context_data['brand_options']
         self.assertIn({'value': self.custom_brand.pk, 'name': 'SiteBrand', 'is_chosen': True, 'models': []}, options)
+
+    def test_saving_imported_brand_in_admin_applies_existing_products(self):
+        from django.contrib.admin.sites import AdminSite
+        from apps.third_party.cml.admin import ImportedBrandAdmin
+        self.incoming.brand_name = 'Avant/Multione/Митракс/Taian'
+        self.incoming.brand = None
+        self.incoming.save()
+        self.product.brand = None
+        self.product.keep_brand = False
+        self.product.save()
+        imported = ImportedBrand.objects.create(
+            name='Avant/Multione/Митракс/Taian',
+            name_clean='Avant/Multione/Митракс/Taian',
+            do_not_sync=False,
+            brand_obj=self.custom_brand,
+        )
+        admin_obj = ImportedBrandAdmin(ImportedBrand, AdminSite())
+        request = RequestFactory().post('/admin/cml/importedbrand/')
+        admin_obj.save_model(request, imported, form=None, change=True)
+        self.incoming.refresh_from_db()
+        self.product.refresh_from_db()
+        self.assertEqual(self.incoming.brand, imported)
+        self.assertEqual(self.product.brand, self.custom_brand)

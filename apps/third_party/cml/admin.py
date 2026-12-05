@@ -9,6 +9,7 @@ from apps.utils.admin_mixins import (
     DontAddOrEditMixin, DontDoNothingMixin, SelectPrefetchRelatedMixin, SlowListEditableMixin
 )
 from apps.utils.common import bool_to_icon
+from .brands import apply_imported_brand
 from .models import (
     Exchange, ExchangeParsing,
     ImportedGroup, ImportedProperty, ImportedBrand,
@@ -158,6 +159,10 @@ class ImportedBrandAdmin(DontDoNothingMixin, admin.ModelAdmin):
     list_per_page = 200
     search_fields = ('name', 'name_clean',)
     ordering = ['name']
+
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        apply_imported_brand(obj)
 
 
 @admin.register(ImportedWarehouse)

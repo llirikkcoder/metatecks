@@ -3,7 +3,7 @@ from django.db import transaction
 from pytils.translit import slugify
 
 from apps.catalog.models import Brand, Product
-from apps.third_party.cml.brands import get_imported_brand
+from apps.third_party.cml.brands import apply_imported_brand, get_imported_brand
 from apps.third_party.cml.models import ImportedBrand, ImportedProduct
 
 
@@ -46,12 +46,7 @@ class Command(BaseCommand):
             site = Brand.objects.create(name=name, slug=slug)
         imported = imported or get_imported_brand(name)
         imported.brand_obj = site
-        imported.save(update_fields=['brand_obj'])
-        linked = incoming.filter(brand__isnull=True).update(brand=imported)
-        updated = 0
-        for product in products.iterator(chunk_size=200):
-            product.brand = site
-            product.brand_name = imported.name_clean
-            product.save(update_fields=['brand', 'brand_name'])
-            updated += 1
+        imported.do_not_sync = False
+        imported.save(update_fields=['brand_obj', 'do_not_sync'])
+        linked, updated = apply_imported_brand(imported)
         self.stdout.write(f'Бренд сайта #{site.pk}; привязано к справочнику {linked}, обновлено товаров {updated}.')
