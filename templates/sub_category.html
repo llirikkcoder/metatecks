@@ -8,6 +8,10 @@
 {% block og_title %}{{ dynamic_title|default:subcat.get_meta_title }}{% endblock %}
 {% block og_description %}{{ dynamic_description|default:subcat.get_meta_desc }}{% endblock %}
 
+{% block structured_data %}
+  {% schema_org_breadcrumbs request cat subcat %}
+{% endblock %}
+
 {% block early_head_scripts %}
   <script src="{% static 'js/Hyphenopoly/Hyphenopoly_Loader.js' %}"></script>
   <script>

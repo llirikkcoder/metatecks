@@ -11,6 +11,8 @@ class PageView(TemplateView):
         slug = self.kwargs['slug']
         if slug == 'about/requisites':
             return 'about/requisites.html'
+        if slug == 'about/contacts':
+            return 'about/contacts.html'
         return super().get_template_names(*args, **kwargs)
 
     def get_page(self):

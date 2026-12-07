@@ -54,6 +54,12 @@ def _find_contact_id(client, phone):
     return found[0] if found else None
 
 
+def _apply_assigned_by(fields):
+    assigned_by_id = getattr(settings, 'BITRIX24_ASSIGNED_BY_ID', '')
+    if assigned_by_id:
+        fields['ASSIGNED_BY_ID'] = assigned_by_id
+
+
 def _create_contact(client, contacts, order):
     fields = {
         'NAME': contacts.first_name,
@@ -65,6 +71,7 @@ def _create_contact(client, contacts, order):
         fields['SECOND_NAME'] = contacts.patronymic_name
     if settings.BITRIX24_SOURCE_ID:
         fields['SOURCE_ID'] = settings.BITRIX24_SOURCE_ID
+    _apply_assigned_by(fields)
 
     email = getattr(getattr(order, 'user', None), 'email', None)
     if email:
@@ -149,6 +156,7 @@ def _build_deal_fields(order):
         fields['STAGE_ID'] = stage_id
     if settings.BITRIX24_SOURCE_ID:
         fields['SOURCE_ID'] = settings.BITRIX24_SOURCE_ID
+    _apply_assigned_by(fields)
 
     # кастомные UF_CRM_* поля портала клиента — донастраиваются через
     # settings.BITRIX24_DEAL_FIELD_MAP, когда пользователь получит вебхук и
@@ -214,8 +222,9 @@ def create_lead_from_callback(callback):
     except NoReverseMatch:
         pass
 
+    lead_title = getattr(settings, 'BITRIX24_LEAD_TITLE', '') or f'Обратный звонок с сайта: {callback.name or phone}'
     fields = {
-        'TITLE': f'Обратный звонок с сайта: {callback.name or phone}',
+        'TITLE': lead_title,
         'PHONE': [{'VALUE': phone, 'VALUE_TYPE': 'MOBILE'}],
         'OPENED': 'Y',
         'COMMENTS': '\n'.join(lines),
@@ -224,6 +233,7 @@ def create_lead_from_callback(callback):
         fields['NAME'] = callback.name
     if settings.BITRIX24_SOURCE_CALLBACK_ID:
         fields['SOURCE_ID'] = settings.BITRIX24_SOURCE_CALLBACK_ID
+    _apply_assigned_by(fields)
 
     result = client.call('crm.lead.add', {'fields': fields})
     if result is not None:
@@ -278,6 +288,7 @@ def create_contact_for_user(user):
         fields['PHONE'] = [{'VALUE': _normalize_phone(user.phone) or user.phone, 'VALUE_TYPE': 'MOBILE'}]
     if settings.BITRIX24_SOURCE_ID:
         fields['SOURCE_ID'] = settings.BITRIX24_SOURCE_ID
+    _apply_assigned_by(fields)
 
     payload = client.call('crm.contact.add', {'fields': fields})
     contact_id = payload.get('result') if payload else None

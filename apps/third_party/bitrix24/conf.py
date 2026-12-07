@@ -31,6 +31,13 @@ class Bitrix24AppConf(AppConf):
     # на портале metateks есть (проверено 28.08.2026 по crm.status.list).
     SOURCE_CALLBACK_ID = os.getenv('BITRIX24_SOURCE_CALLBACK_ID', 'CALLBACK')
 
+    # Ответственный по умолчанию в Битрикс24 (1028 = Ольга Елисеева).
+    # Пустое значение = не передавать поле (портал поставит дефолтного).
+    ASSIGNED_BY_ID = os.getenv('BITRIX24_ASSIGNED_BY_ID', '1028')
+
+    # Заголовок лида «Обратный звонок» (отличается от TITLE сделки заказа).
+    LEAD_TITLE = os.getenv('BITRIX24_LEAD_TITLE', 'Заявка с сайта metateks.ru')
+
     # маппинг полей сделки -> уточняется пользователем после получения вебхука
     # (кастомные UF_CRM_* поля зависят от конкретного портала)
     DEAL_FIELD_MAP = {}

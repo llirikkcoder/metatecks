@@ -1,4 +1,4 @@
-{% load static %}
+{% load static catalog_extras %}
 
 <!DOCTYPE html>
 <!-- Сделано в студии дизайна «Вино» | https://vinodesign.ru/ -->
@@ -34,12 +34,14 @@
   <link rel="icon" type="image/png" href="{% static 'favicon.png' %}">
 
   <!--Подключаем стили -->
-  <link rel="stylesheet" type="text/css" href="{% static 'css/style_metateks.css' %}?v=0005"> <!-- Основной стиль -->
+  <link rel="stylesheet" type="text/css" href="{% static 'css/style_metateks.css' %}?v=0006"> <!-- Основной стиль -->
   <link rel="stylesheet" type="text/css" href="{% static 'css/extra.css' %}?v=0009"> <!-- Дополнительные стили -->
   <link rel="stylesheet" type="text/css" href="{% static 'fonts/icometateks/icostyle.css' %}"> <!-- Стиль иконочного шрифта -->
   <link rel="stylesheet" type="text/css" href="{% static 'css/swiper.css' %}"> <!-- Стиль swiper слайдера -->
   <link rel="stylesheet" type="text/css" href="{% static 'css/jquery.fancybox.min.css' %}"> <!-- Стиль fancybox -->
   {% block head_styles %}{% endblock %}
+  {% schema_org_site request header %}
+  {% block structured_data %}{% endblock %}
 
   <!--Подключаем шрифты-->
   <link rel="preconnect" href="https://fonts.googleapis.com">

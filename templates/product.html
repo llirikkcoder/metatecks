@@ -8,6 +8,11 @@
 {% block og_title %}{{ product.get_meta_title }}{% endblock %}
 {% block og_description %}{{ product.get_meta_desc }}{% endblock %}
 
+{% block structured_data %}
+  {% schema_org_breadcrumbs request cat subcat product %}
+  {% schema_org_product request product subcat %}
+{% endblock %}
+
 {% block content %}
   <!-- Шапка контента -->
   <div class="content-header content-header--element wrap-pad-normal">

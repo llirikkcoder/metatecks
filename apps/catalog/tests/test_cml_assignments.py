@@ -305,3 +305,33 @@ class CmlAssignmentsTest(TestCase):
         self.product.refresh_from_db()
         self.assertEqual(self.incoming.brand, imported)
         self.assertEqual(self.product.brand, self.custom_brand)
+
+    def test_reassigning_imported_brand_updates_existing_products_unless_keep_brand(self):
+        from django.contrib.admin.sites import AdminSite
+        from apps.third_party.cml.admin import ImportedBrandAdmin
+        other_brand = Brand.objects.create(name='OtherBrand', slug='other-brand', order=20)
+        self.incoming.brand_name = 'Takeuchi'
+        self.incoming.save()
+        self.product.brand = other_brand
+        self.product.keep_brand = False
+        self.product.save()
+        imported = ImportedBrand.objects.create(
+            name='Takeuchi',
+            name_clean='Takeuchi',
+            do_not_sync=False,
+            brand_obj=self.custom_brand,
+        )
+        admin_obj = ImportedBrandAdmin(ImportedBrand, AdminSite())
+        request = RequestFactory().post('/admin/cml/importedbrand/')
+        admin_obj.save_model(request, imported, form=None, change=True)
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.brand, self.custom_brand)
+
+        # Если стоит keep_brand=True, повторная перепривязка его не трогает
+        self.product.keep_brand = True
+        self.product.save()
+        imported.brand_obj = other_brand
+        imported.save()
+        admin_obj.save_model(request, imported, form=None, change=True)
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.brand, self.custom_brand)

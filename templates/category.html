@@ -1,5 +1,5 @@
 {% extends '_base.html' %}
-{% load base_tags catalog_tags %}
+{% load base_tags catalog_tags catalog_extras %}
 
 {% block title %}{{ cat.get_meta_title }}{% endblock %}
 {% block meta_description %}{{ cat.get_meta_desc }}{% endblock %}
@@ -7,6 +7,10 @@
 
 {% block og_title %}{{ cat.get_meta_title }}{% endblock %}
 {% block og_description %}{{ cat.get_meta_desc }}{% endblock %}
+
+{% block structured_data %}
+  {% schema_org_breadcrumbs request cat %}
+{% endblock %}
 
 {% block content %}
   <!-- Шапка контента -->
