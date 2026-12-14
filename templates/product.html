@@ -263,6 +263,9 @@
             {% if model.tech_description %}
               <a href="{{ model.tech_description.url }}" target="_blank" title="Скачать техническое описание" class="link-ico__white"><span class="link-ico__ico met-ico-doc"></span>&nbsp;<span class="link-ico__white-text">Скачать техническое описание</span></a>
             {% endif %}
+            {% for doc in model.get_documents %}
+              <a href="{{ doc.file.url }}" target="_blank" title="{{ doc.title }}" class="link-ico__white"><span class="link-ico__ico met-ico-doc"></span>&nbsp;<span class="link-ico__white-text">{{ doc.title }}</span></a>
+            {% endfor %}
           </div>
         </div>
       </div>

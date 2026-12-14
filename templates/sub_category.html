@@ -171,6 +171,18 @@
             </div>
           </div>
         {% endif %}
+        {% if second_attr %}
+          <div class="filtr-block__column-left">
+            <div class="filtr-block__header">
+              <span class="filtr-block__ico {{ second_attr.icon_html }}"></span><span class="h4">{{ second_attr.get_name_filter }}</span>
+            </div>
+            <div class="filtr-block__filters">
+              {% for o in second_attr_options %}
+                <a href="#" data-attr="{{ second_attr.slug }}" data-value="{{ o.value }}" class="js-filter-option btn-small btn--d-grey{% if o.is_chosen %} btn--filtr--select{% endif %}" title="{{ o.name|striptags }}">{{ o.name|safe }}</a>
+              {% endfor %}
+            </div>
+          </div>
+        {% endif %}
         <div class="filtr-block__column-brends">
           <div class="filtr-block__header">
             <span class="filtr-block__ico met-ico-brend"></span><span class="h4">Бренд техники</span>
@@ -282,10 +294,14 @@
   <script type="text/javascript">
     var _filterConfig = {
       attrName: '{{ attr.slug|default_if_none:"" }}',
+      attrNames: [
+        {% if attr %}'{{ attr.slug }}',{% endif %}
+        {% if second_attr %}'{{ second_attr.slug }}',{% endif %}
+      ],
       absolutePath: '{{ absolute_path }}',
       brandAttrName: '{{ BRAND_ATTR_SLUG }}',
       brandSlugs: JSON.parse('{{ brand_slugs|to_json|default:"[]"|escapejs }}')
     };
   </script>
-  <script type="text/javascript" src="{% static 'js/filter.js' %}?v=2"></script>
+  <script type="text/javascript" src="{% static 'js/filter.js' %}?v=3"></script>
 {% endblock %}

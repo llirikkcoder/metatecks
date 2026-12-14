@@ -7,7 +7,9 @@ from django.utils.safestring import mark_safe
 from adminsortable2.admin import SortableAdminMixin
 
 from apps.catalog.admin_forms import ProductModelForm, ProductForm
-from apps.catalog.models import ProductModel, Product, ProductPhoto, ProductVideo, ProductStockBalance, ProductProperty
+from apps.catalog.models import (
+    ProductModel, Product, ProductPhoto, ProductVideo, ProductDocument, ProductStockBalance, ProductProperty,
+)
 from apps.catalog.models.categories import Category, SubCategory
 from apps.utils.admin_mixins import (
     ImageThumbnailsAdminMixin, SelectPrefetchRelatedMixin, ShortTextFieldAdminMixin, DontDoNothingMixin
@@ -91,6 +93,14 @@ class ProductVideoInline(ShortTextFieldAdminMixin, admin.TabularInline):
     suit_classes = 'suit-tab suit-tab-media'
     extra = 0
     verbose_name_plural = 'видео'
+
+
+class ProductDocumentInline(admin.TabularInline):
+    model = ProductDocument
+    fields = ('title', 'file', 'is_shown', 'order',)
+    suit_classes = 'suit-tab suit-tab-default'
+    extra = 0
+    verbose_name_plural = 'дополнительные документы'
 
 
 # class ProductPropertyInline(admin.TabularInline):
@@ -206,7 +216,7 @@ class ProductModelAdmin(
             'fields': ('is_synced_with_1c', 'bar_code', 'vendor_code',),
         }),
     )
-    inlines = [ProductPhotoInline, ProductVideoInline]
+    inlines = [ProductPhotoInline, ProductVideoInline, ProductDocumentInline]
     readonly_fields = ('id', 'created_at', 'updated_at', 'attrs_empty', 'is_synced_with_1c', 'bar_code', 'vendor_code', 'show_instruction',)
     search_fields = ('name',)
     select_related = ('category', 'sub_category',)

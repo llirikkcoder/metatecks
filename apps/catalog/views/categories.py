@@ -160,11 +160,10 @@ class SubCategoryView(DetailView):
             self.model = get_object_or_404(ProductModel, sub_category=subcat, id=self.kwargs['model_id'], is_shown=True)
         return subcat
 
-    def _get_attr_filter(self, attr_values):
+    def _get_attr_filter(self, attr, attr_values):
         lookups = []
         values = []
 
-        attr = self.attr
         attr_slug = attr.attrs_slug
         attr_type = attr.attr_type
 
@@ -248,14 +247,19 @@ class SubCategoryView(DetailView):
                 if len(parts) == 2:
                     brand_name, model_name = parts[0].strip(), parts[1].strip()
                     if brand_name and model_name:
-                        search_text = f'({brand_name} {model_name})'
-                        mm_queries.append(Q(name__icontains=search_text))
-                        # Определяем ID бренда по имени
                         try:
                             brand_obj = Brand.objects.get(name__iexact=brand_name)
                             mm_brand_ids.add(brand_obj.id)
                         except Brand.DoesNotExist:
-                            pass
+                            brand_obj = None
+                        if brand_name.lower() == 'прочее':
+                            q = Q(name__icontains=f'({model_name})')
+                            if brand_obj:
+                                q &= Q(brand=brand_obj)
+                            mm_queries.append(q)
+                        else:
+                            search_text = f'({brand_name} {model_name})'
+                            mm_queries.append(Q(name__icontains=search_text))
             if mm_queries:
                 combined = mm_queries[0]
                 for q in mm_queries[1:]:
@@ -284,16 +288,18 @@ class SubCategoryView(DetailView):
                 combined_filter |= f
             qs = qs.filter(combined_filter)
 
-        # фильтр по атрибуту
-        if self.attr:
-            attr_slug = self.attr.slug
+        # фильтры по первому и второму атрибутам
+        for f_key, attr in (('attr', self.attr), ('second_attr', self.second_attr)):
+            if not attr:
+                continue
+            attr_slug = attr.slug
             if attr_slug in GET:
                 attr_values = GET.get(attr_slug, '').split('_')
-                attr_filter, attr_values = self._get_attr_filter(attr_values)
+                attr_filter, parsed_values = self._get_attr_filter(attr, attr_values)
                 if attr_filter:
                     try:
                         qs = qs.select_related('model').filter(attr_filter)
-                        self.f['attr'] = attr_values
+                        self.f[f_key] = parsed_values
                     except BaseException:
                         pass
 
@@ -333,9 +339,9 @@ class SubCategoryView(DetailView):
         category = subcat.category
         model = self.model
 
-        # - атрибут в фильтре
-        # self.attr = attr = subcat.attributes_in_filter.first()
+        # - атрибуты в фильтре
         self.attr = attr = subcat.attribute_in_filter
+        self.second_attr = second_attr = subcat.second_attribute_in_filter
 
         # - список моделей и товаров
         self.all_models = subcat.shown_models
@@ -373,6 +379,7 @@ class SubCategoryView(DetailView):
             'with_model': self.with_model,
             'model': model,
             'attr': attr,
+            'second_attr': second_attr,
             'products_count': products_count,
             'products': self.products,
             'brand': self.brand,
@@ -400,35 +407,29 @@ class SubCategoryView(DetailView):
 
         parts = []
 
-        # Фильтр по атрибуту
-        if 'attr' in self.f and self.attr:
-            attr_values = self.f['attr']
-            attr_name = self.attr.name
-
-            # Получаем названия выбранных значений
+        # Фильтры по атрибутам
+        for f_key, attr in (('attr', self.attr), ('second_attr', self.second_attr)):
+            if f_key not in self.f or not attr:
+                continue
+            attr_values = self.f[f_key]
+            attr_name = attr.name
             attr_display = []
 
-            # Если атрибут с опциями
-            if self.attr.with_options:
-                options = {o.id: o.name for o in self.attr.options.all()}
+            if attr.with_options:
+                options = {o.id: o.name for o in attr.options.all()}
                 for val in attr_values:
                     if val in options:
                         attr_display.append(str(options[val]))
-
-            # Если атрибут с фильтр-опциями
-            elif self.attr.filter_options.count():
-                options = {o.id: o.name for o in self.attr.filter_options.all()}
+            elif attr.filter_options.count():
+                options = {o.id: o.name for o in attr.filter_options.all()}
                 for val in attr_values:
                     if val in options:
                         attr_display.append(str(options[val]))
-
-            # Если обычные значения
             else:
-                unit = f' {self.attr.unit}' if self.attr.unit else ''
+                unit = f' {attr.unit}' if attr.unit else ''
                 attr_display = [f'{val}{unit}' for val in attr_values]
 
             if attr_display:
-                # Формат: "параметр значение1, значение2"
                 parts.append(f'{attr_name} {", ".join(attr_display)}')
 
         # Фильтр по моделям техники
@@ -480,6 +481,7 @@ class SubCategoryView(DetailView):
             # Парсим модели техники из названия товара: "... для погрузчика (Brand Model)"
             machine_models = set()
             brand_lower = b.name.strip().lower()
+            is_other_brand = brand_lower == 'прочее'
             for p in brand_products.only('name'):
                 m = re.search(r'\((.+)\)\s*$', p.name)
                 if not m:
@@ -490,6 +492,9 @@ class SubCategoryView(DetailView):
                     model = text[len(b.name.strip()):].strip()
                     if model and not model.startswith('('):
                         machine_models.add(model)
+                elif is_other_brand and text and not text.startswith('('):
+                    # В «Прочее» собраны разные марки, поэтому в скобках оставляем марку + модель целиком
+                    machine_models.add(text)
 
             brand_options.append({
                 'value': b.id,
@@ -499,36 +504,9 @@ class SubCategoryView(DetailView):
             })
         BRAND_ATTR_SLUG = Brand.get_attr_slug()
 
-        # - варианты в фильтре: атрибут
-        attr_options = []
-        if attr:
-            _options = (
-                attr.options.all()
-                if attr.with_options
-                else attr.filter_options.all()
-            )
-            if _options:
-                attr_options = [
-                    {
-                        'value': f'o{o.id}' if attr.with_options else f'f{o.id}',
-                        'name': o.name,
-                        'is_chosen': self._get_is_chosen('attr', o.id),
-                    }
-                    for o in _options
-                ]
-            else:
-                _values = all_models.values_list(f'attrs__{attr.attrs_slug}', flat=True)
-                _values = set(_values) - {None}
-                _values = sorted(_values)
-                _unit = f' {attr.unit_html}' if attr.unit else ''
-                attr_options = [
-                    {
-                        'value': v,
-                        'name': mark_safe(f'{v}{_unit}'),
-                        'is_chosen': self._get_is_chosen('attr', v),
-                    }
-                    for v in _values
-                ]
+        # - варианты в фильтре: атрибуты
+        attr_options = self._build_attr_options(attr, 'attr')
+        second_attr_options = self._build_attr_options(self.second_attr, 'second_attr')
 
         # - список фото и видео
         photos = ProductPhoto.objects.filter(
@@ -550,6 +528,7 @@ class SubCategoryView(DetailView):
         return {
             'price': price,
             'attr_options': attr_options,
+            'second_attr_options': second_attr_options,
             'brand_options': brand_options,
             'BRAND_ATTR_SLUG': BRAND_ATTR_SLUG,
             'photos': photos,
@@ -557,6 +536,31 @@ class SubCategoryView(DetailView):
             'absolute_path': absolute_path,
             'brand_slugs': brand_slugs,
         }
+
+    def _build_attr_options(self, attr, filter_key):
+        if not attr:
+            return []
+        _options = attr.options.all() if attr.with_options else attr.filter_options.all()
+        if _options:
+            return [
+                {
+                    'value': f'o{o.id}' if attr.with_options else f'f{o.id}',
+                    'name': o.name,
+                    'is_chosen': self._get_is_chosen(filter_key, o.id),
+                }
+                for o in _options
+            ]
+        _values = self.all_models.values_list(f'attrs__{attr.attrs_slug}', flat=True)
+        _values = sorted(set(_values) - {None})
+        _unit = f' {attr.unit_html}' if attr.unit else ''
+        return [
+            {
+                'value': v,
+                'name': mark_safe(f'{v}{_unit}'),
+                'is_chosen': self._get_is_chosen(filter_key, v),
+            }
+            for v in _values
+        ]
 
     def get_context_data(self, **kwargs):
         data = self.get_data()

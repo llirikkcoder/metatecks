@@ -1,6 +1,7 @@
 import copy
 
 from django.db import models
+from django.db.models import Max
 from django.urls import reverse
 
 from galleryfield.fields import GalleryField
@@ -208,6 +209,9 @@ class ProductModel(DatesBaseModel, MetatagModel):
         text = self.description
         return bool(text and text != '<p>&nbsp;</p>')
 
+    def get_documents(self):
+        return self.documents.filter(is_shown=True).exclude(file='')
+
 
 class ProductPhoto(DatesBaseModel):
     model = models.ForeignKey(ProductModel, models.PROTECT, verbose_name='Модель', related_name='photos')
@@ -252,6 +256,24 @@ class ProductVideo(DatesBaseModel):
 
     def __str__(self):
         return f'#{self.id}'
+
+
+class ProductDocument(DatesBaseModel):
+    """Дополнительные документы модели техники (паспорта, инструкции, сертификаты)."""
+
+    model = models.ForeignKey(ProductModel, models.CASCADE, verbose_name='Модель', related_name='documents')
+    title = models.CharField('Название документа', max_length=255)
+    file = models.FileField('Файл', upload_to='models/docs/')
+    is_shown = models.BooleanField('Показывать на сайте', default=True)
+    order = models.PositiveSmallIntegerField('Порядок', default=1)
+
+    class Meta:
+        ordering = ['order', 'id']
+        verbose_name = 'документ'
+        verbose_name_plural = 'товары: документы'
+
+    def __str__(self):
+        return self.title or f'Документ #{self.id}'
 
     @property
     def has_video(self):
@@ -301,7 +323,7 @@ class Product(DatesBaseModel, MetatagModel):
         'Есть на складах?', default=dict, help_text='по городам и складам'
     )
 
-    order = models.PositiveSmallIntegerField('Порядок', default=1)
+    order = models.PositiveIntegerField('Порядок', default=0)
 
     class Meta:
         ordering = ['-is_in_stock', 'order']
@@ -309,6 +331,9 @@ class Product(DatesBaseModel, MetatagModel):
         verbose_name_plural = '4) Товары'
 
     def save(self, *args, **kwargs):
+        if self._state.adding and not self.order:
+            max_order = Product.objects.aggregate(m=Max('order'))['m'] or 0
+            self.order = max_order + 1
         if not self.keep_sub_category:
             self.sub_category = self.model.sub_category
         self.category = self.sub_category.category
@@ -365,6 +390,9 @@ class Product(DatesBaseModel, MetatagModel):
     def has_description(self):
         text = self.description
         return bool(text and text != '<p>&nbsp;</p>')
+
+    def get_documents(self):
+        return self.documents.filter(is_shown=True).exclude(file='')
 
     # методы для карточки товара
 

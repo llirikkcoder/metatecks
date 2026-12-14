@@ -2,6 +2,9 @@
 /* Зависит от _filterConfig (определяется inline в sub_category.html) */
 
 const attrName = _filterConfig.attrName,
+      attrNames = (_filterConfig.attrNames && _filterConfig.attrNames.length)
+        ? _filterConfig.attrNames.filter(Boolean)
+        : (attrName ? [attrName] : []),
       absolutePath = _filterConfig.absolutePath,
       disabledClass = '_disabled',
       isSelectedClass = 'btn--filtr--select',
@@ -10,7 +13,7 @@ const attrName = _filterConfig.attrName,
 
 var _filter = {'brand': [], 'models': []},
     _offset = 0;
-if (attrName) { _filter[attrName] = []; }
+attrNames.forEach(function(name) { _filter[name] = []; });
 
 
 /* === вспомогательные методы === */
@@ -18,11 +21,13 @@ if (attrName) { _filter[attrName] = []; }
 // работа с фильтром (объект _filter)
 
 function addToFilter(attr, value, _sort = true) {
+  if (!_filter[attr]) { _filter[attr] = []; }
   _filter[attr].push(value);
   if (_sort) { _filter[attr].sort(); }
 }
 
 function removeFromFilter(attr, value, _sort = true) {
+  if (!_filter[attr]) { _filter[attr] = []; }
   _filter[attr].push(value);
   _filter[attr] = _filter[attr].filter(function(el) { return el != value; });
   if (_sort) { _filter[attr].sort(); }
@@ -31,20 +36,20 @@ function removeFromFilter(attr, value, _sort = true) {
 function setFilterEmpty() {
   _filter['brand'] = [];
   _filter['models'] = [];
-  if (attrName) { _filter[attrName] = []; }
+  attrNames.forEach(function(name) { _filter[name] = []; });
 }
 
 function initFilter() {
-  var brandSelector = `.js-filter-option.${isSelectedClass}[data-attr="${brandAttrName}"]`,
-      attrSelector = `.js-filter-option.${isSelectedClass}[data-attr="${attrName}"]`;
+  var brandSelector = `.js-filter-option.${isSelectedClass}[data-attr="${brandAttrName}"]`;
 
   $(brandSelector).each(function() { addToFilter('brand', $(this).data('value'), false) });
   _filter['brand'].sort();
 
-  if (attrName) {
-    $(attrSelector).each(function() { addToFilter(attrName, $(this).data('value'), false) });
-    _filter[attrName].sort();
-  }
+  attrNames.forEach(function(name) {
+    var attrSelector = `.js-filter-option.${isSelectedClass}[data-attr="${name}"]`;
+    $(attrSelector).each(function() { addToFilter(name, $(this).data('value'), false) });
+    _filter[name].sort();
+  });
 }
 
 
@@ -60,7 +65,9 @@ function setOffset(offset) {
 function getFilterParams() {
   var p = {};
   if (_filter['brand'].length >= 1) { p['brand'] = _filter['brand'].join('_'); }
-  if (attrName && _filter[attrName].length) { p[attrName] = _filter[attrName].join('_'); }
+  attrNames.forEach(function(name) {
+    if (_filter[name] && _filter[name].length) { p[name] = _filter[name].join('_'); }
+  });
   if (_filter['models'] && _filter['models'].length) { p['mm'] = _filter['models'].join('__'); }
   if (_offset) { p['offset'] = _offset; }
   return jQuery.param(p);

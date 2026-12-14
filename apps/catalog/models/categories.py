@@ -214,6 +214,11 @@ class SubCategory(SearchResultModelMixin, DatesBaseModel, MetatagModel):
         null=True, blank=True, related_name='filter_sub_category',
         limit_choices_to={'is_synced_with_1c': True},
     )
+    second_attribute_in_filter = models.ForeignKey(
+        Attribute, models.SET_NULL, verbose_name='Вторая характеристика в фильтре',
+        null=True, blank=True, related_name='second_filter_sub_category',
+        limit_choices_to={'is_synced_with_1c': True},
+    )
     attr_ids = models.JSONField(default=list)
     attr_products_ids = models.JSONField(default=list)
     attr_filter_ids = models.JSONField(default=list)

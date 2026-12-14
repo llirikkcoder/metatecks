@@ -118,6 +118,7 @@ class SubCategoryAdminForm(forms.ModelForm):
                         attr_ids.add(int(key[1:]))
             qs = Attribute.objects.filter(id__in=attr_ids, is_synced_with_1c=True)
             self.fields['attribute_in_filter'].queryset = qs
+            self.fields['second_attribute_in_filter'].queryset = qs
         # Для новых объектов оставляем стандартный limit_choices_to
 
 
@@ -166,7 +167,7 @@ class SubCategoryAdmin(ImageThumbnailsAdminMixin, SelectPrefetchRelatedMixin, So
         ('Характеристики', {
             'classes': ('suit-tab', 'suit-tab-attributes',),
             # 'fields': ('attributes', 'attributes_in_products', 'attributes_in_filter', 'attributes_table',),
-            'fields': ('attribute_in_filter', 'attributes_table',),
+            'fields': ('attribute_in_filter', 'second_attribute_in_filter', 'attributes_table',),
         }),
         ('Настройки показа', {
             'classes': ('suit-tab', 'suit-tab-settings',),
@@ -215,4 +216,4 @@ class SubCategoryAdmin(ImageThumbnailsAdminMixin, SelectPrefetchRelatedMixin, So
     prepopulated_fields = {'slug': ('name',)}
     readonly_fields = ('id', 'created_at', 'updated_at', 'is_synced_with_1c', 'show_instruction',)
     search_fields = ('name', 'slug',)
-    select_related = ('category', 'attribute_in_filter',)
+    select_related = ('category', 'attribute_in_filter', 'second_attribute_in_filter',)
