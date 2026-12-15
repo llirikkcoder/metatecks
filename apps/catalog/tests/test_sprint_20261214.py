@@ -1,3 +1,4 @@
+from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase
 
@@ -126,3 +127,14 @@ class Sprint20261214Tests(TestCase):
         filtered = Client().get(f'{url}?mm=Прочее|Takeuchi TB125')
         self.assertEqual(filtered.status_code, 200)
         self.assertEqual(list(filtered.context['products']), [self.p1])
+
+    def test_admin_subcategory_changelist_and_change_pages_return_200(self):
+        User = get_user_model()
+        admin = User.objects.create_superuser(email='admin@metateks.ru', password='pass')
+        client = Client()
+        client.force_login(admin)
+
+        self.assertEqual(client.get('/admin/catalog/subcategory/').status_code, 200)
+        self.assertEqual(client.get(f'/admin/catalog/subcategory/{self.subcat.pk}/change/').status_code, 200)
+        self.assertEqual(client.get(f'/admin/catalog/productmodel/{self.model1.pk}/change/').status_code, 200)
+        self.assertEqual(client.get('/admin/catalog/product/').status_code, 200)

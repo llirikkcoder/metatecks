@@ -117,8 +117,9 @@ class SubCategoryAdminForm(forms.ModelForm):
                     if key.startswith('a') and key[1:].isdigit():
                         attr_ids.add(int(key[1:]))
             qs = Attribute.objects.filter(id__in=attr_ids, is_synced_with_1c=True)
-            self.fields['attribute_in_filter'].queryset = qs
-            self.fields['second_attribute_in_filter'].queryset = qs
+            for field_name in ('attribute_in_filter', 'second_attribute_in_filter'):
+                if field_name in self.fields:
+                    self.fields[field_name].queryset = qs
         # Для новых объектов оставляем стандартный limit_choices_to
 
 
